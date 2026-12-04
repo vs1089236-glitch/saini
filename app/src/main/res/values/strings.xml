@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">TopPay</string>
+    <string name="tagline">Private Wealth &amp; Instant Liquidity</string>
+    <string name="support_telegram_id">sainishaab9076</string>
+    <string name="buy_direct_agent_cta">Direct Buy Agent</string>
+    <string name="commission_highlight">Get +10% Extra Commission on Every Deposit</string>
+    <string name="min_max_deposit">Min Deposit ₹10,000 • Max Deposit ₹1,00,000</string>
+</resources>

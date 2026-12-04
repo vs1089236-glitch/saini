@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMobile(mobile) {
+      return mobile is string && mobile.size() == 10 && mobile.matches('^[0-9]{10}$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'vishalsaini60223@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTopPayUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidMobile(data.mobileNumber) &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 60 &&
+             data.passwordHash is string && data.passwordHash.size() == 64 &&
+             data.walletBalance is int && data.walletBalance >= 0 && data.walletBalance <= 100000000 &&
+             data.totalDeposited is int && data.totalDeposited >= 0 && data.totalDeposited <= 100000000 &&
+             data.totalCommissionEarned is int && data.totalCommissionEarned >= 0 && data.totalCommissionEarned <= 100000000 &&
+             data.vipTier is string && data.vipTier.size() >= 2 && data.vipTier.size() <= 40 &&
+             data.blocked is bool &&
+             data.linkedBanksCount is int && data.linkedBanksCount >= 0 && data.linkedBanksCount <= 50 &&
+             data.primaryBankSummary is string && data.primaryBankSummary.size() <= 120 &&
+             data.googleEmail is string && data.googleEmail.size() <= 120;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidMobile(data.userMobile) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.category in ['DEPOSIT', 'COMMISSION', 'WITHDRAWAL', 'SELL', 'ADMIN_CREDIT'] &&
+             data.amount is int && data.amount >= 0 && data.amount <= 100000000 &&
+             data.bonusAmount is int && data.bonusAmount >= 0 && data.bonusAmount <= 100000000 &&
+             data.status is string && data.status.size() >= 2 && data.status.size() <= 40 &&
+             data.referenceCode is string && data.referenceCode.size() >= 2 && data.referenceCode.size() <= 60 &&
+             data.bankSummary is string && data.bankSummary.size() <= 120;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /toppay_users/{mobileNumber} {
+      allow get: if isSignedIn() && isValidMobile(mobileNumber) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidMobile(mobileNumber) &&
+                       isValidTopPayUser(incoming()) &&
+                       incoming().mobileNumber == mobileNumber &&
+                       incoming().keys().hasAll([
+                         'userId', 'mobileNumber', 'fullName', 'passwordHash',
+                         'walletBalance', 'totalDeposited', 'totalCommissionEarned',
+                         'vipTier', 'blocked', 'linkedBanksCount', 'primaryBankSummary',
+                         'googleEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'mobileNumber', 'fullName', 'passwordHash',
+                         'walletBalance', 'totalDeposited', 'totalCommissionEarned',
+                         'vipTier', 'blocked', 'linkedBanksCount', 'primaryBankSummary',
+                         'googleEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().blocked == false &&
+                           incoming().walletBalance == 0 &&
+                           incoming().totalDeposited == 0 &&
+                           incoming().totalCommissionEarned == 0
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidMobile(mobileNumber) &&
+                       isValidTopPayUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().mobileNumber == existing().mobileNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'walletBalance', 'vipTier', 'blocked', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().blocked == false &&
+                           incoming().blocked == existing().blocked &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'fullName', 'passwordHash', 'walletBalance',
+                             'totalDeposited', 'totalCommissionEarned', 'vipTier',
+                             'linkedBanksCount', 'primaryBankSummary', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidMobile(mobileNumber);
+    }
+
+    match /toppay_transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'userMobile', 'title', 'category',
+                         'amount', 'bonusAmount', 'status', 'referenceCode',
+                         'bankSummary', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userMobile', 'title', 'category',
+                         'amount', 'bonusAmount', 'status', 'referenceCode',
+                         'bankSummary', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       (isAdmin() || (incoming().userId == request.auth.uid && incoming().category != 'ADMIN_CREDIT'));
+
+      allow update, delete: if isAdmin() && isValidId(txId);
+    }
+  }
+}

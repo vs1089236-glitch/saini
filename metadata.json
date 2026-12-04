@@ -1,0 +1,6 @@
+{
+  "name": "TopPay",
+  "description": "Luxury money buy and sell platform with auto-generated deposit orders, 10% commission rewards, bank accounts, withdrawals, and direct WhatsApp agent support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin user record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "TopPayUser": {
+      "title": "TopPayUser",
+      "description": "Online TopPay user bio-data, balance, and block status synced with Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "10-digit registered mobile number."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User full display name."
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "SHA-256 hashed account password."
+        },
+        "walletBalance": {
+          "type": "integer",
+          "description": "Current wallet balance in INR."
+        },
+        "totalDeposited": {
+          "type": "integer",
+          "description": "Cumulative verified deposit amount."
+        },
+        "totalCommissionEarned": {
+          "type": "integer",
+          "description": "Cumulative 10% commission rewards earned."
+        },
+        "vipTier": {
+          "type": "string",
+          "description": "Membership tier label."
+        },
+        "blocked": {
+          "type": "boolean",
+          "description": "Whether the account is blocked by Admin."
+        },
+        "linkedBanksCount": {
+          "type": "integer",
+          "description": "Number of linked bank accounts."
+        },
+        "primaryBankSummary": {
+          "type": "string",
+          "description": "Masked summary of primary bank account."
+        },
+        "googleEmail": {
+          "type": "string",
+          "description": "Verified Google account email linked to this device session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "mobileNumber",
+        "fullName",
+        "passwordHash",
+        "walletBalance",
+        "totalDeposited",
+        "totalCommissionEarned",
+        "vipTier",
+        "blocked",
+        "linkedBanksCount",
+        "primaryBankSummary",
+        "googleEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopPayTransaction": {
+      "title": "TopPayTransaction",
+      "description": "Deposit, commission, sell, withdrawal, or admin credit transaction ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "userMobile": {
+          "type": "string",
+          "description": "Target user's 10-digit mobile number."
+        },
+        "title": {
+          "type": "string",
+          "description": "Transaction description."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["DEPOSIT", "COMMISSION", "WITHDRAWAL", "SELL", "ADMIN_CREDIT"],
+          "description": "Transaction category."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Base amount in INR."
+        },
+        "bonusAmount": {
+          "type": "integer",
+          "description": "Extra commission amount in INR."
+        },
+        "status": {
+          "type": "string",
+          "description": "Transaction status."
+        },
+        "referenceCode": {
+          "type": "string",
+          "description": "Unique reference code."
+        },
+        "bankSummary": {
+          "type": "string",
+          "description": "Bank or agent reference summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "userMobile",
+        "title",
+        "category",
+        "amount",
+        "bonusAmount",
+        "status",
+        "referenceCode",
+        "bankSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin UIDs."
+    },
+    "/toppay_users/{mobileNumber}": {
+      "schema": { "$ref": "#/entities/TopPayUser" },
+      "description": "Online TopPay user profiles and wallet balances."
+    },
+    "/toppay_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TopPayTransaction" },
+      "description": "Online TopPay financial ledger entries."
+    }
+  }
+}
